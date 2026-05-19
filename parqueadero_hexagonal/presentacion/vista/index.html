@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sistema de Parqueadero — MVVM</title>
+
+<!-- =====================================================
+     VISTA — HTML + CSS
+     Se enlaza al ViewModel JS. No contiene lógica de negocio.
+     RF16–RF22: muestra estado, estadísticas e historial.
+     ===================================================== -->
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f5f3;color:#1a1a18;min-height:100vh}
+.header-top{display:flex;justify-content:space-between;align-items:center;padding:1rem 0;border-bottom:1px solid #ddd;margin-bottom:1.5rem}
+.user-info{display:flex;align-items:center;gap:15px;font-size:14px}
+.user-badge{background:#185FA5;color:white;padding:4px 12px;border-radius:6px;font-size:12px;font-weight:500}
+.logout-btn{padding:6px 16px;background:#D85A30;color:white;border:none;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;transition:background 0.2s}
+.logout-btn:hover{background:#993C1D}
+.app{max-width:1100px;margin:0 auto;padding:1.5rem 1rem}
+h1{font-size:22px;font-weight:500;margin-bottom:4px}
+.subtitle{font-size:14px;color:#5f5e5a;margin-bottom:1.5rem}
+.api-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:20px;margin-left:10px;vertical-align:middle}
+.api-status.ok{background:#EAF3DE;color:#3B6D11}
+.api-status.err{background:#FAECE7;color:#993C1D}
+.api-status.loading{background:#f1efe8;color:#888780}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+/* Estadísticas RF18, RF19, RF20 */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr)}}
+.metric{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:.75rem;text-align:center}
+.metric-label{font-size:12px;color:#5f5e5a;margin-bottom:4px}
+.metric-value{font-size:24px;font-weight:500}
+.metric-value.blue{color:#185FA5}
+.metric-value.red{color:#D85A30}
+.metric-value.green{color:#1D9E75}
+.metric-value.amber{color:#BA7517}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.card h2{font-size:15px;font-weight:500;margin-bottom:1rem}
+
+/* Formularios — Vista RF: Formularios */
+label{font-size:13px;color:#5f5e5a;display:block;margin-bottom:4px;margin-top:10px}
+label:first-of-type{margin-top:0}
+input,select{width:100%;height:36px;border:0.5px solid rgba(0,0,0,0.3);border-radius:8px;background:#fff;color:#1a1a18;padding:0 10px;font-size:14px;font-family:inherit;outline:none}
+input:focus,select:focus{border-color:rgba(0,0,0,0.5);box-shadow:0 0 0 2px rgba(24,95,165,.12)}
+.btn{width:100%;height:36px;border:0.5px solid rgba(0,0,0,0.25);border-radius:8px;background:transparent;color:#1a1a18;font-size:14px;font-family:inherit;cursor:pointer;margin-top:12px;transition:background .15s}
+.btn:hover{background:#f1efe8}
+.btn.primary{background:#185FA5;color:#fff;border-color:#185FA5}
+.btn.primary:hover{background:#0C447C}
+.btn.danger{background:#D85A30;color:#fff;border-color:#D85A30}
+.btn.danger:hover{background:#993C1D}
+
+/* Mensajes / Alertas */
+.msg{font-size:13px;padding:.5rem .75rem;border-radius:8px;margin-top:10px;min-height:36px;display:none;align-items:center}
+.msg.ok{background:#EAF3DE;color:#3B6D11;display:flex}
+.msg.err{background:#FAECE7;color:#993C1D;display:flex}
+.msg.info{background:#E6F1FB;color:#185FA5;display:flex}
+
+/* Mapa del parqueadero RF16, RF17 */
+.floor{margin-bottom:1rem}
+.floor-title{font-size:13px;font-weight:500;color:#5f5e5a;margin-bottom:6px}
+.spots{display:flex;flex-wrap:wrap;gap:6px}
+.spot{width:76px;height:52px;border-radius:8px;border:0.5px solid rgba(0,0,0,0.18);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:500;transition:transform .1s}
+.spot:hover{transform:scale(1.04)}
+.spot.libre{background:#f1efe8;color:#888780}
+.spot.carro{background:#E6F1FB;border-color:#378ADD;color:#0C447C}
+.spot.moto{background:#EAF3DE;border-color:#639922;color:#27500A}
+.spot-num{font-size:9px;color:#b4b2a9;margin-top:2px}
+
+/* Historial RF22 */
+.hist-item{font-size:13px;padding:.4rem 0;border-bottom:0.5px solid rgba(0,0,0,0.08);color:#5f5e5a;display:flex;align-items:center;gap:8px}
+.hist-item:last-child{border-bottom:none}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;white-space:nowrap}
+.badge.in{background:#EAF3DE;color:#3B6D11}
+.badge.out{background:#FAECE7;color:#993C1D}
+.empty{font-size:13px;color:#b4b2a9;text-align:center;padding:1.5rem 0}
+
+/* Selector de estrategia RF9 */
+.strategy-row{display:flex;gap:8px;margin-top:8px}
+.strategy-btn{flex:1;height:32px;font-size:12px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;background:#f1efe8;color:#5f5e5a;cursor:pointer;font-family:inherit;transition:background .15s}
+.strategy-btn.active{background:#185FA5;color:#fff;border-color:#185FA5}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header con usuario -->
+  <div class="header-top">
+    <div>
+      <h1>
+        Parqueadero
+        <span class="api-status loading" id="api-status">
+          <span class="dot"></span> Conectando...
+        </span>
+      </h1>
+      <p class="subtitle">Arquitectura MVVM — 3 pisos · 5 puestos por piso</p>
+    </div>
+    <div class="user-info">
+      <div>
+        <p style="font-size:12px;color:#888">Sesión de:</p>
+        <p id="usuario-nombre" style="font-weight:500;color:#1a1a18">Cargando...</p>
+      </div>
+      <div class="user-badge" id="usuario-rol">—</div>
+      <button class="logout-btn" onclick="Auth.logout()">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <!-- Estadísticas RF18, RF19, RF20 -->
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Total cupos</div><div class="metric-value blue" id="m-total">—</div></div>
+    <div class="metric"><div class="metric-label">Ocupados</div><div class="metric-value red" id="m-occ">—</div></div>
+    <div class="metric"><div class="metric-label">Libres</div><div class="metric-value green" id="m-free">—</div></div>
+    <div class="metric"><div class="metric-label">Ocupación</div><div class="metric-value amber" id="m-pct">—</div></div>
+  </div>
+
+  <div class="grid">
+
+    <!-- Columna izquierda: Formularios (Vista) -->
+    <div>
+
+      <!-- Formulario: Registrar entrada RF1–RF7 -->
+      <div class="card">
+        <h2>Registrar entrada</h2>
+        <label>Placa del vehículo (Formato Colombiano)</label>
+        <input id="in-placa" placeholder="Ingrese la placa del vehiculo" maxlength="10"
+               title="Formato: carro ABC123 o moto ABC12A"
+               onkeydown="if(event.key==='Enter') Vista.accionEntrada()"/>
+        <p id="placa-ayuda" style="font-size:11px;color:#999;margin-top:4px">💡 Selecciona el tipo de vehículo para ver el formato correcto.</p>
+        <label>Tipo de vehículo</label>
+        <select id="in-tipo">
+          <option value="">Selecciona un tipo</option>
+          <option value="Carro">Carro</option>
+          <option value="Moto">Moto</option>
+        </select>
+        <button class="btn primary" onclick="Vista.accionEntrada()">Registrar entrada</button>
+        <div id="msg-entrada" class="msg"></div>
+      </div>
+
+      <!-- Formulario: Registrar salida RF10–RF12 -->
+      <div class="card">
+        <h2>Registrar salida</h2>
+        <label>Placa del vehículo (Formato Colombiano)</label>
+        <input id="out-placa" placeholder="Ingrese la placa del vehiculo" maxlength="10"
+               title="Formato: carro ABC123 o moto ABC12A"
+               onkeydown="if(event.key==='Enter') Vista.accionSalida()"/>
+        <p style="font-size:11px;color:#999;margin-top:4px">💡 Puedes usar el formato de carro o moto según el vehículo.</p>
+        <button class="btn danger" onclick="Vista.accionSalida()">Registrar salida</button>
+        <div id="msg-salida" class="msg"></div>
+      </div>
+
+      <!-- Formulario: Buscar vehículo RF13–RF15 -->
+      <div class="card">
+        <h2>Buscar vehículo</h2>
+        <label>Placa a buscar (Formato Colombiano)</label>
+        <input id="bus-placa" placeholder="Ingrese la placa del vehiculo" maxlength="10"
+               title="Formato: carro ABC123 o moto ABC12A"
+               onkeydown="if(event.key==='Enter') Vista.accionBuscar()"/>
+        <p style="font-size:11px;color:#999;margin-top:4px">💡 Puedes usar el formato de carro o moto según el vehículo.</p>
+        <button class="btn" onclick="Vista.accionBuscar()">Buscar</button>
+        <div id="msg-buscar" class="msg"></div>
+      </div>
+
+      <!-- Selector de estrategia RF9 -->
+      <div class="card">
+        <h2>Estrategia de asignación</h2>
+        <p style="font-size:13px;color:#5f5e5a;margin-bottom:6px">
+          Define cómo se asignan los puestos al ingresar un vehículo.
+        </p>
+        <div class="strategy-row">
+          <button class="strategy-btn" id="strat-tipo"
+                  onclick="Vista.accionEstrategia('tipo')">Por tipo de vehículo</button>
+          <button class="strategy-btn" id="strat-libre"
+                  onclick="Vista.accionEstrategia('libre')">Primer puesto libre</button>
+        </div>
+        <div id="msg-estrategia" class="msg"></div>
+      </div>
+
+    </div>
+
+    <!-- Columna derecha: Mapa + Historial -->
+    <div>
+
+      <!-- Mapa del parqueadero RF16, RF17 -->
+      <div class="card">
+        <h2>Mapa de parqueadero</h2>
+        <div id="parking-view"><p class="empty">Cargando...</p></div>
+      </div>
+
+      <!-- Historial RF22 -->
+      <div class="card">
+        <h2>Historial</h2>
+        <div id="historial-view"><p class="empty">Sin movimientos registrados</p></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     VIEWMODEL JS (se carga primero — define el state y comandos)
+     ===================================================== -->
+<script src="viewmodel.js"></script>
+
+<!-- =====================================================
+     VISTA JS
+     Solo renderiza y llama comandos del ViewModel.
+     No hace fetch() directamente.
+     ===================================================== -->
+<script>
+const Vista = {
+
+  // ── Render: actualiza el DOM con el state del ViewModel ────
+  render(state) {
+
+    // API status
+    const statusEl = document.getElementById("api-status");
+    statusEl.className = "api-status " + (state.apiConectada ? "ok" : "err");
+    statusEl.innerHTML = state.apiConectada
+      ? '<span class="dot"></span> Conectado'
+      : '<span class="dot"></span> Sin conexión — ¿está corriendo app.py?';
+
+    // Estadísticas
+    document.getElementById("m-total").textContent = state.totalCupos;
+    document.getElementById("m-occ").textContent   = state.cuposOcupados;
+    document.getElementById("m-free").textContent  = state.cuposLibres;
+    document.getElementById("m-pct").textContent   = state.porcentajeOcupacion + "%";
+
+    // Mapa del parqueadero — matrizPuestos agrupada por piso
+    const matrix = state.matrizPuestos;
+    let parkHTML = "";
+    Object.keys(matrix).sort().forEach(piso => {
+      parkHTML += `<div class="floor"><div class="floor-title">Piso ${piso}</div><div class="spots">`;
+      matrix[piso].forEach(p => {
+        if (p.libre) {
+          parkHTML += `<div class="spot libre"><span>LIBRE</span><span class="spot-num">P${p.numero}</span></div>`;
+        } else {
+          const cls  = p.vehiculo.tipo === "Carro" ? "carro" : "moto";
+          const icon = p.vehiculo.tipo === "Carro" ? "🚗" : "🏍";
+          parkHTML += `<div class="spot ${cls}" title="${p.vehiculo.tipo}">
+            <span>${icon} ${p.vehiculo.placa}</span>
+            <span class="spot-num">P${p.numero}</span>
+          </div>`;
+        }
+      });
+      parkHTML += "</div></div>";
+    });
+    document.getElementById("parking-view").innerHTML = parkHTML || '<p class="empty">Sin datos</p>';
+
+    // Historial RF22
+    const hist = state.historialMovimientos;
+    if (!hist.length) {
+      document.getElementById("historial-view").innerHTML = '<p class="empty">Sin movimientos registrados</p>';
+    } else {
+      document.getElementById("historial-view").innerHTML = hist.map(h => {
+        const badge = h.tipo === "entrada"
+          ? '<span class="badge in">Entrada</span>'
+          : '<span class="badge out">Salida</span>';
+        const hora = h.fecha_hora
+          ? new Date(h.fecha_hora).toLocaleTimeString("es-CO", {hour:"2-digit",minute:"2-digit"})
+          : "";
+        return `<div class="hist-item">${badge}
+          <span style="flex:1"><strong>${h.placa}</strong> · ${h.tipo_vehiculo} · Piso ${h.piso} P${h.numero}</span>
+          <span style="font-size:11px;color:#b4b2a9">${hora}</span>
+        </div>`;
+      }).join("");
+    }
+
+    // Estrategia activa
+    document.getElementById("strat-tipo").className  = "strategy-btn" + (state.estrategiaActual === "tipo"  ? " active" : "");
+    document.getElementById("strat-libre").className = "strategy-btn" + (state.estrategiaActual === "libre" ? " active" : "");
+  },
+
+  // ── Helpers de mensajes ────────────────────────────────────
+  _msg(id, texto, tipo) {
+    const el = document.getElementById(id);
+    el.textContent = texto;
+    el.className   = `msg ${tipo}`;
+  },
+
+  // ── Acciones — llaman comandos del ViewModel ───────────────
+
+  async accionEntrada() {
+    const placa = document.getElementById("in-placa").value.trim().toUpperCase();
+    const tipo  = document.getElementById("in-tipo").value;
+    if (!placa) { this._msg("msg-entrada", "La placa no puede estar vacía.", "err"); return; }
+    if (!tipo)  { this._msg("msg-entrada", "Selecciona un tipo de vehículo.", "err"); return; }
+    const ok = await ParqueaderoViewModel.registrarEntrada(placa, tipo);
+    this._msg("msg-entrada", ParqueaderoViewModel.state.mensajeOperacion, ok ? "ok" : "err");
+    if (ok) {
+      document.getElementById("in-placa").value = "";
+      document.getElementById("in-tipo").value  = "";
+    }
+  },
+
+  async accionSalida() {
+    const placa = document.getElementById("out-placa").value.trim().toUpperCase();
+    if (!placa) { this._msg("msg-salida", "La placa no puede estar vacía.", "err"); return; }
+    const ok = await ParqueaderoViewModel.registrarSalida(placa);
+    this._msg("msg-salida", ParqueaderoViewModel.state.mensajeOperacion, ok ? "ok" : "err");
+    if (ok) document.getElementById("out-placa").value = "";
+  },
+
+  async accionBuscar() {
+    const placa = document.getElementById("bus-placa").value.trim().toUpperCase();
+    if (!placa) { this._msg("msg-buscar", "La placa no puede estar vacía.", "err"); return; }
+    const ok = await ParqueaderoViewModel.buscarVehiculo(placa);
+    this._msg("msg-buscar", ParqueaderoViewModel.state.mensajeOperacion, ok ? "ok" : "err");
+  },
+
+  async accionEstrategia(nombre) {
+    const ok = await ParqueaderoViewModel.cambiarEstrategia(nombre);
+    this._msg("msg-estrategia", ParqueaderoViewModel.state.mensajeOperacion, ok ? "info" : "err");
+  },
+};
+
+// ── Módulo de Autenticación ──────────────────────────────
+const Auth = {
+  API_BASE: "http://localhost:5000",
+
+  async verificarAutenticacion() {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      // No hay sesión, redirigir a login
+      window.location.href = "login.html";
+      return false;
+    }
+
+    // Cargar datos del usuario
+    const usuarioJSON = localStorage.getItem("usuario");
+    if (usuarioJSON) {
+      try {
+        const usuario = JSON.parse(usuarioJSON);
+        document.getElementById("usuario-nombre").textContent = usuario.usuario;
+        document.getElementById("usuario-rol").textContent = usuario.rol.toUpperCase();
+      } catch (e) {
+        console.error("Error al cargar usuario:", e);
+      }
+    }
+
+    return true;
+  },
+
+  async logout() {
+    try {
+      await fetch(`${this.API_BASE}/api/auth/logout`, { method: "POST" });
+    } catch (e) {
+      console.error("Error al logout:", e);
+    }
+
+    // Limpiar localStorage
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario");
+
+    // Redirigir a login
+    window.location.href = "login.html";
+  }
+};
+
+// ── Arranque: Verificar autenticación primero ────────────
+document.addEventListener("DOMContentLoaded", async () => {
+  const autenticado = await Auth.verificarAutenticacion();
+  if (!autenticado) return;
+
+    // Configurar ayuda dinámica de formato según tipo de vehículo
+    const tipoSelect = document.getElementById("in-tipo");
+    if (tipoSelect) {
+      tipoSelect.addEventListener("change", actualizarAyudaPlaca);
+      actualizarAyudaPlaca();
+    }
+
+    // Cargar estado del parqueadero
+    ParqueaderoViewModel.cargarEstado();
+    setInterval(() => ParqueaderoViewModel.cargarEstado(), 5000);
+});
+
+function actualizarAyudaPlaca() {
+  const tipo = document.getElementById("in-tipo")?.value;
+  const ayuda = document.getElementById("placa-ayuda");
+  if (!ayuda) return;
+
+  if (tipo === "Moto") {
+    ayuda.textContent = "💡 Formato moto: 3 letras + 2 números + 1 letra (ej: ABC12A o ABC-12A).";
+  } else if (tipo === "Carro") {
+    ayuda.textContent = "💡 Formato carro: 3 letras + 3 números (ej: ABC123 o ABC-123).";
+  } else {
+    ayuda.textContent = "💡 Selecciona el tipo de vehículo para ver el formato correcto.";
+  }
+}
+</script>
+</body>
+</html>

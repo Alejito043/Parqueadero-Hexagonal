@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Parqueadero - Login</title>
+    <link rel="stylesheet" href="../style/styles.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .auth-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 450px;
+            padding: 40px;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .auth-header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #999;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-container {
+            display: none;
+        }
+
+        .form-container.active {
+            display: block;
+        }
+
+        .submit-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .submit-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .submit-button:active {
+            transform: translateY(0);
+        }
+
+        .message {
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-header">
+            <h1>🅿️ Parqueadero MVVM</h1>
+            <p>Sistema de Gestión de Estacionamientos</p>
+        </div>
+
+        <div class="auth-tabs">
+            <button class="tab-button active" data-tab="login">Iniciar Sesión</button>
+            <button class="tab-button" data-tab="registro">Registrarse</button>
+        </div>
+
+        <div id="mensaje" class="message"></div>
+
+        <!-- ── Formulario LOGIN ─────────────────────────────── -->
+        <form id="form-login" class="form-container active">
+            <div class="form-group">
+                <label for="login-usuario">Usuario</label>
+                <input 
+                    type="text" 
+                    id="login-usuario" 
+                    name="usuario" 
+                    placeholder="Tu nombre de usuario"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="login-contrasena">Contraseña</label>
+                <input 
+                    type="password" 
+                    id="login-contrasena" 
+                    name="contrasena" 
+                    placeholder="Tu contraseña"
+                    required
+                >
+            </div>
+
+            <div class="loading" id="loading-login">Verificando credenciales...</div>
+            <button type="submit" class="submit-button">Iniciar Sesión</button>
+        </form>
+
+        <!-- ── Formulario REGISTRO ──────────────────────────── -->
+        <form id="form-registro" class="form-container">
+            <div class="form-group">
+                <label for="registro-usuario">Usuario</label>
+                <input 
+                    type="text" 
+                    id="registro-usuario" 
+                    name="usuario" 
+                    placeholder="Elige un nombre de usuario"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="registro-email">Email</label>
+                <input 
+                    type="email" 
+                    id="registro-email" 
+                    name="email" 
+                    placeholder="tu@email.com"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="registro-contrasena">Contraseña</label>
+                <input 
+                    type="password" 
+                    id="registro-contrasena" 
+                    name="contrasena" 
+                    placeholder="Mínimo 6 caracteres"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="registro-contrasena-confirm">Confirmar Contraseña</label>
+                <input 
+                    type="password" 
+                    id="registro-contrasena-confirm" 
+                    name="contrasena_confirm" 
+                    placeholder="Repite tu contraseña"
+                    required
+                >
+            </div>
+
+            <div class="loading" id="loading-registro">Creando cuenta...</div>
+            <button type="submit" class="submit-button">Registrarse</button>
+        </form>
+    </div>
+
+    <script src="login.js"></script>
+</body>
+</html>
