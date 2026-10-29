@@ -1,4 +1,4 @@
-# 🅿️ Sistema de Gestión de Parqueadero
+# Sistema de Gestión de Parqueadero
 ### Arquitectura Hexagonal (Ports and Adapters) + MVVM
 
 > Proyecto universitario — Arquitectura de Sistemas de Software  
